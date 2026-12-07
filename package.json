@@ -5,6 +5,7 @@
   "version": "0.2.0",
   "publisher": "Krimio24",
   "license": "MIT",
+  "icon": "Logo.png",
   "engines": {
     "vscode": "^1.70.0"
   },

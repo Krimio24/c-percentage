@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="Logo.svg" alt="C% Logo" width="160" />
+</p>
+
 # C% (C Percentage)
 
 C% (`.cp`) is an object-oriented, statically typed programming language with built-in type limits, arrow data redirection (`->`), interpolated strings (`%"..."%`), `numerate` enums, and native C/C++ interoperability (`windows.h`, `xinput.h`, `@c { ... }`).
