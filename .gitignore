@@ -1,0 +1,5 @@
+*.exe
+rust_cpct/target/
+__pycache__/
+*.pyc
+_cpct_self_tmp*
