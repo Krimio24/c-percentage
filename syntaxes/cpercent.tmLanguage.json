@@ -1,0 +1,145 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "C%",
+  "scopeName": "source.cpercent",
+  "fileTypes": ["cp"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#preprocessor" },
+    { "include": "#strings" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#numbers" },
+    { "include": "#operators" },
+    { "include": "#functions" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.cpercent",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.cpercent",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "preprocessor": {
+      "patterns": [
+        {
+          "name": "meta.preprocessor.include.cpercent",
+          "match": "^\\s*(#\\s*include)\\s*([<\"]\\s*[^>\"]+\\s*[>\"])",
+          "captures": {
+            "1": { "name": "keyword.control.directive.include.cpercent" },
+            "2": { "name": "string.quoted.other.lt-gt.include.cpercent" }
+          }
+        },
+        {
+          "name": "keyword.other.rawc.cpercent",
+          "match": "@c\\b"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.interpolated.cpercent",
+          "begin": "%\"",
+          "end": "\"%",
+          "patterns": [
+            {
+              "name": "meta.embedded.expression.cpercent",
+              "begin": "\\$\\{",
+              "end": "\\}",
+              "beginCaptures": { "0": { "name": "punctuation.section.embedded.begin.cpercent" } },
+              "endCaptures": { "0": { "name": "punctuation.section.embedded.end.cpercent" } },
+              "patterns": [{ "include": "$self" }]
+            },
+            {
+              "name": "constant.character.escape.cpercent",
+              "match": "\\\\."
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.double.cpercent",
+          "begin": "c?\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.cpercent",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.cpercent",
+          "match": "\\b(if|else|while|for|return|break|continue)\\b"
+        },
+        {
+          "name": "keyword.declaration.cpercent",
+          "match": "\\b(namespace|class|numerate|new|this|Class)\\b"
+        },
+        {
+          "name": "storage.modifier.cpercent",
+          "match": "\\b(public|private|protected|static|final)\\b"
+        },
+        {
+          "name": "constant.language.cpercent",
+          "match": "\\b(true|false|null)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.primitive.cpercent",
+          "match": "\\b(int|float|double|text|bool|void|var)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.cpercent",
+          "match": "\\b0[xX][0-9a-fA-F]+\\b"
+        },
+        {
+          "name": "constant.numeric.float.cpercent",
+          "match": "\\b\\d+\\.\\d+\\b"
+        },
+        {
+          "name": "constant.numeric.integer.cpercent",
+          "match": "\\b\\d+\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.arrow.cpercent",
+          "match": "->"
+        },
+        {
+          "name": "keyword.operator.cpercent",
+          "match": "(==|!=|<=|>=|&&|\\|\\||<<=|>>=|<<|>>|\\+\\+|--|\\+=|-=|\\*=|/=|%=|\\^=|&=|\\|=|[+\\-*/%=<>!&|^~?:])"
+        }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "name": "entity.name.function.cpercent",
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "cpercent",
+  "displayName": "C% (C Percentage)",
+  "description": "Syntax highlighting and language support for C% (.cp)",
+  "version": "0.2.0",
+  "publisher": "Krimio24",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "cpercent",
+        "aliases": ["C%", "cpercent", "C Percentage"],
+        "extensions": [".cp"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "cpercent",
+        "scopeName": "source.cpercent",
+        "path": "./syntaxes/cpercent.tmLanguage.json"
+      }
+    ]
+  }
+}

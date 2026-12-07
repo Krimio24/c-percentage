@@ -358,6 +358,7 @@ pub struct Transpiler {
     c_namespaces: HashSet<String>,
     classes: HashSet<String>,
     enums: HashSet<String>,
+    namespaces: HashSet<String>,
     value_vars: std::cell::RefCell<HashSet<String>>,
     decls: Vec<(Vec<String>, TopItem)>,
     has_main_args: bool,
@@ -377,6 +378,7 @@ impl Transpiler {
             c_namespaces: HashSet::new(),
             classes: HashSet::new(),
             enums: HashSet::new(),
+            namespaces: HashSet::new(),
             value_vars: std::cell::RefCell::new(HashSet::new()),
             decls: Vec::new(),
             has_main_args: false,
@@ -412,7 +414,10 @@ impl Transpiler {
                 TopItem::Inc { name, line } => self.handle_include(&name, base, line)?,
                 TopItem::Ns { parts, items: sub, .. } => {
                     let mut next_ns = ns.to_vec();
-                    next_ns.extend(parts);
+                    for p in parts {
+                        next_ns.push(p);
+                        self.namespaces.insert(next_ns.join("."));
+                    }
                     self.collect(sub, base, &next_ns)?;
                 }
                 TopItem::Class(ref c) => {
@@ -476,6 +481,22 @@ impl Transpiler {
                 return self.load(&p.to_string_lossy());
             }
         }
+        let lib_cands = [
+            format!("cp_libs/{}", name),
+            format!("cp_libs/{}.cp", name),
+            format!("cp_libs/{}/{}.cp", name, name),
+            format!("cp_libs/{}/src/{}.cp", name, name),
+        ];
+        for cand in lib_cands {
+            let p = Path::new(&cand);
+            if p.is_file() {
+                return self.load(&p.to_string_lossy());
+            }
+            let p2 = base.join(&cand);
+            if p2.is_file() {
+                return self.load(&p2.to_string_lossy());
+            }
+        }
         Err(CpError::new(format!("#include<{}>: library not found", name), Some(line)))
     }
 
@@ -515,6 +536,22 @@ impl Transpiler {
         Ok(out.join("\n"))
     }
 
+    fn is_class_type(&self, base: &str) -> bool {
+        let short = base.rsplit('.').next().unwrap_or(base);
+        self.classes.contains(base) || self.classes.contains(short)
+    }
+
+    fn ns_chain(&self, e: &Expr) -> Option<String> {
+        match &e.kind {
+            ExprKind::Id(id) => Some(id.clone()),
+            ExprKind::Attr { obj, name } => {
+                let p = self.ns_chain(obj)?;
+                Some(format!("{}.{}", p, name))
+            }
+            _ => None,
+        }
+    }
+
     fn resolve_c_name(&self, name: &str) -> String {
         let parts: Vec<&str> = name.split('.').collect();
         if parts.len() > 1 && self.c_namespaces.contains(parts[0]) {
@@ -538,7 +575,7 @@ impl Transpiler {
                     let ga: Vec<String> = ty.gargs.iter().map(|g| self.cpp_type(g, true)).collect();
                     raw = format!("{}<{}>", raw, ga.join(", "));
                 }
-                if for_class_ptr && self.classes.contains(&ty.base) {
+                if for_class_ptr && self.is_class_type(&ty.base) {
                     format!("std::shared_ptr<{}>", raw)
                 } else {
                     raw
@@ -742,7 +779,7 @@ impl Transpiler {
             Stmt::RawC { code, .. } => Ok(code.clone()),
             Stmt::Block(b) => self.emit_block(b, arrow_param),
             Stmt::VarDecl(v) => {
-                if !self.classes.contains(&v.ty.base) {
+                if !self.is_class_type(&v.ty.base) {
                     self.value_vars.borrow_mut().insert(v.name.clone());
                 }
                 let ct = self.cpp_type(&v.ty, true);
@@ -935,6 +972,12 @@ impl Transpiler {
                         }
                     }
                 }
+                if let Some(chain) = self.ns_chain(obj) {
+                    let short = chain.rsplit('.').next().unwrap_or(&chain);
+                    if self.namespaces.contains(&chain) || self.enums.contains(short) || self.classes.contains(short) {
+                        return Ok(format!("{}::{}", obj_code, name));
+                    }
+                }
                 if name == "length" {
                     return Ok(format!("{}.length()", obj_code));
                 }
@@ -951,6 +994,16 @@ impl Transpiler {
                 }
             }
             ExprKind::Call { fn_expr, args } => {
+                if let ExprKind::Attr { obj, name } = &fn_expr.kind {
+                    if name == "length" && args.is_empty() {
+                        let obj_code = self.emit_expr(obj)?;
+                        return if self.is_value_obj(obj) {
+                            Ok(format!("{}.length()", obj_code))
+                        } else {
+                            Ok(format!("{}->length()", obj_code))
+                        };
+                    }
+                }
                 let is_c_call = matches!(&fn_expr.kind, ExprKind::Attr { obj, .. } if matches!(&obj.kind, ExprKind::Id(id) if self.c_namespaces.contains(id)));
                 let fn_code = self.emit_expr(fn_expr)?;
                 let mut xs = Vec::new();

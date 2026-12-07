@@ -2,6 +2,7 @@ mod ast;
 mod codegen;
 mod lexer;
 mod parser;
+mod pkg;
 
 use std::env;
 use std::fs;
@@ -55,7 +56,7 @@ fn main() {
     let argv: Vec<String> = env::args().collect();
     if argv.len() < 2 || matches!(argv[1].as_str(), "-h" | "--help" | "help") {
         println!(
-            "cpct {} - C% native compiler\n\n  cpct run <file.cp> [args...]\n  cpct build <file.cp> [-o out.exe]\n  cpct check <file.cp>\n  cpct version",
+            "cpct {} - C% native compiler & package manager\n\n  cpct run <file.cp> [args...]\n  cpct build <file.cp> [-o out.exe]\n  cpct check <file.cp>\n  cpct init [name]\n  cpct install <owner/repo|url>\n  cpct list\n  cpct version",
             VERSION
         );
         return;
@@ -63,6 +64,32 @@ fn main() {
     let cmd = argv[1].as_str();
     if cmd == "version" || cmd == "--version" {
         println!("cpct {}", VERSION);
+        return;
+    }
+    if cmd == "init" {
+        let name = argv.get(2).map(|s| s.as_str());
+        if let Err(e) = pkg::init_pkg(name) {
+            report(&e, "cp.pkg.json");
+            process::exit(1);
+        }
+        return;
+    }
+    if cmd == "install" {
+        if argv.len() < 3 {
+            eprintln!("usage: cpct install <owner/repo|git-url>");
+            process::exit(2);
+        }
+        if let Err(e) = pkg::install_pkg(&argv[2]) {
+            report(&e, &argv[2]);
+            process::exit(1);
+        }
+        return;
+    }
+    if cmd == "list" {
+        if let Err(e) = pkg::list_pkgs() {
+            report(&e, "cp_libs");
+            process::exit(1);
+        }
         return;
     }
     if !matches!(cmd, "run" | "check" | "build") || argv.len() < 3 {
